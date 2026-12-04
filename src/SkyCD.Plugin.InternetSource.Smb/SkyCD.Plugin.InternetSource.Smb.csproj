@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <Version>0.1.0</Version>
+        <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb</RepositoryUrl>
+        <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb</PackageProjectUrl>
+        <PackageLicenseExpression>BSD-2-Clause</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <Company>SkyCD</Company>
+        <Authors>SkyCD</Authors>
+        <AssemblyTitle>SMB Internet Source</AssemblyTitle>
+        <Description>Browse and catalog files on Windows network shares.</Description>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all"/>
+        <PackageReference Include="Vanara.PInvoke.Mpr" Version="5.0.8"/>
+        <InternalsVisibleTo Include="SkyCD.Plugin.InternetSource.Smb.Tests"/>
+        <AssemblyMetadata Include="AuthorUrl" Value="https://sourceforge.net/projects/skycd/"/>
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath=""/>
+        <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico"/>
+    </ItemGroup>
+</Project>
