@@ -14,9 +14,6 @@
         <Description>Browse and catalog files on Windows network shares.</Description>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="12.1.6"/>
-        <PackageReference Include="IconifyBundle.Twemoji" Version="0.3.1"/>
-        <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.13"/>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all"/>
         <PackageReference Include="Vanara.PInvoke.Mpr" Version="5.0.8"/>
         <InternalsVisibleTo Include="SkyCD.Plugin.InternetSource.Smb.Tests"/>

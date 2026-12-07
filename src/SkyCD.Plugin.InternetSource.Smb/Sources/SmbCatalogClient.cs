@@ -7,9 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Vanara.PInvoke;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
-using Avalonia.Media;
-using IconifyBundle;
-using SkyCD.Plugin.InternetSource.Smb.Icons;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Sources;
 
@@ -54,9 +52,10 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
         this.networkShares = networkShares ?? new WindowsSmbNetworkShare();
     }
 
-    private static readonly Lazy<IImage> DesktopComputerIcon = new(() => TwemojiIcons.Create(Twemoji.DesktopComputer));
+    internal IPluginIconResolver? IconResolver { private get; init; }
 
-    public object Icon => DesktopComputerIcon.Value;
+    public object Icon => (IconResolver ?? throw new PluginIconResolutionException(Scheme))
+        .ResolveEmoji("🖥️");
 
     public string Scheme => "smb";
 
