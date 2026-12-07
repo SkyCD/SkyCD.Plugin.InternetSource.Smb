@@ -16,7 +16,7 @@ public sealed class SmbInternetSource : IRemoteCatalogConnectorProvider, IRemote
     {
         Connectors =
         [
-            new SmbCatalogConnector() { IconResolver = iconResolver },
+            new SmbCatalogConnector(iconResolver),
         ];
     }
 

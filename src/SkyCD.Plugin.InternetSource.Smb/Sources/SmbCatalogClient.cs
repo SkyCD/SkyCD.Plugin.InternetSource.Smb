@@ -26,9 +26,14 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
     private readonly IScanFileSystem fileSystem;
     private readonly Func<bool> isPlatformSupported;
     private readonly ISmbNetworkShare networkShares;
+    private readonly IPluginIconResolver? iconResolver;
 
-    public SmbCatalogConnector()
-        : this(new RealScanFileSystem(), static () => OperatingSystem.IsWindows(), new WindowsSmbNetworkShare())
+    public SmbCatalogConnector() : this(iconResolver: null)
+    {
+    }
+
+    internal SmbCatalogConnector(IPluginIconResolver? iconResolver)
+        : this(new RealScanFileSystem(), static () => OperatingSystem.IsWindows(), iconResolver: iconResolver)
     {
     }
 
@@ -45,16 +50,16 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
     internal SmbCatalogConnector(
         IScanFileSystem fileSystem,
         Func<bool> isPlatformSupported,
-        ISmbNetworkShare? networkShares = null)
+        ISmbNetworkShare? networkShares = null,
+        IPluginIconResolver? iconResolver = null)
     {
         this.fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
         this.isPlatformSupported = isPlatformSupported ?? throw new ArgumentNullException(nameof(isPlatformSupported));
         this.networkShares = networkShares ?? new WindowsSmbNetworkShare();
+        this.iconResolver = iconResolver;
     }
 
-    internal IPluginIconResolver? IconResolver { private get; init; }
-
-    public object Icon => (IconResolver ?? throw new PluginIconResolutionException(Scheme))
+    public object Icon => (iconResolver ?? throw new PluginIconResolutionException(Scheme))
         .ResolveEmoji("🖥️");
 
     public string Scheme => "smb";
