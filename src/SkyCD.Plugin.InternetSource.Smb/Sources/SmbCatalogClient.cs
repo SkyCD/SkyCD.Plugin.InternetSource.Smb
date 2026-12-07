@@ -43,7 +43,7 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
         this.fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
         this.isPlatformSupported = isPlatformSupported ?? throw new ArgumentNullException(nameof(isPlatformSupported));
         this.networkShares = networkShares ?? new WindowsSmbNetworkShare();
-        this.iconResolver = iconResolver ?? throw new ArgumentNullException(nameof(iconResolver));
+        this.iconResolver = iconResolver;
     }
 
     public object Icon => iconResolver.ResolveEmoji("🖥️");
