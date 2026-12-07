@@ -44,6 +44,7 @@ public sealed class RemoteCatalogProviderTests
         Assert.Equal("SkyCD.Plugin.InternetSource.Smb", plugin.Id);
         var provider = Assert.Single(plugin.Capabilities.OfType<IRemoteCatalogConnectorProvider>());
         var icons = provider.Connectors.Select(connector => Assert.IsAssignableFrom<IImage>(connector.Icon)).ToArray();
+        Assert.All(icons, icon => Assert.True(icon.Size.Width > 0 && icon.Size.Height > 0));
         Assert.Equal(icons.Length, icons.Distinct().Count());
         Assert.Equal(["smb"], provider.Connectors.Select(connector => connector.Scheme));
     }

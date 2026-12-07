@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Vanara.PInvoke;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using Avalonia.Media;
+using SkyCD.Plugin.InternetSource.Smb.Icons;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Sources;
 
@@ -52,14 +53,9 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
         this.networkShares = networkShares ?? new WindowsSmbNetworkShare();
     }
 
-    private static readonly DrawingImage NetworkIcon = new(
-        new GeometryDrawing
-        {
-            Pen = new Pen(Brushes.Gray, 1.8),
-            Geometry = PathGeometry.Parse("M9,2 H15 V8 H9 Z M2,16 H8 V22 H2 Z M16,16 H22 V22 H16 Z M12,8 V12 M5,16 V12 H19 V16"),
-        });
+    private static readonly Lazy<IImage> SatelliteAntennaIcon = new(() => TwemojiIcons.Load("satellite-antenna"));
 
-    public object Icon => NetworkIcon;
+    public object Icon => SatelliteAntennaIcon.Value;
 
     public string Scheme => "smb";
 
