@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Vanara.PInvoke;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
-using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Sources;
 
@@ -26,14 +25,14 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
     private readonly IScanFileSystem fileSystem;
     private readonly Func<bool> isPlatformSupported;
     private readonly ISmbNetworkShare networkShares;
-    private readonly IPluginIconResolver? iconResolver;
+    private readonly Func<string, object> resolveEmoji;
 
-    public SmbCatalogConnector() : this(iconResolver: null)
+    public SmbCatalogConnector() : this(SmbInternetSource.IconUnavailable)
     {
     }
 
-    internal SmbCatalogConnector(IPluginIconResolver? iconResolver)
-        : this(new RealScanFileSystem(), static () => OperatingSystem.IsWindows(), iconResolver: iconResolver)
+    internal SmbCatalogConnector(Func<string, object> resolveEmoji)
+        : this(new RealScanFileSystem(), static () => OperatingSystem.IsWindows(), networkShares: null, resolveEmoji: resolveEmoji)
     {
     }
 
@@ -50,17 +49,21 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
     internal SmbCatalogConnector(
         IScanFileSystem fileSystem,
         Func<bool> isPlatformSupported,
-        ISmbNetworkShare? networkShares = null,
-        IPluginIconResolver? iconResolver = null)
+        ISmbNetworkShare? networkShares = null)
+        : this(fileSystem, isPlatformSupported, networkShares, SmbInternetSource.IconUnavailable)
+    {
+    }
+
+    private SmbCatalogConnector(IScanFileSystem fileSystem, Func<bool> isPlatformSupported,
+        ISmbNetworkShare? networkShares, Func<string, object> resolveEmoji)
     {
         this.fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
         this.isPlatformSupported = isPlatformSupported ?? throw new ArgumentNullException(nameof(isPlatformSupported));
         this.networkShares = networkShares ?? new WindowsSmbNetworkShare();
-        this.iconResolver = iconResolver;
+        this.resolveEmoji = resolveEmoji ?? throw new ArgumentNullException(nameof(resolveEmoji));
     }
 
-    public object Icon => (iconResolver ?? throw new PluginIconResolutionException(Scheme))
-        .ResolveEmoji("🖥️");
+    public object Icon => resolveEmoji("🖥️");
 
     public string Scheme => "smb";
 
