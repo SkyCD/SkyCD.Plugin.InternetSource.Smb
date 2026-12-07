@@ -3,7 +3,8 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <Version>0.1.1</Version>
+        <Version>0.1.2</Version>
+        <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);CollectMarketplaceFiles</TargetsForTfmSpecificContentInPackage>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb</RepositoryUrl>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb</PackageProjectUrl>
         <PackageLicenseExpression>BSD-2-Clause</PackageLicenseExpression>
@@ -11,16 +12,24 @@
         <Company>SkyCD</Company>
         <Authors>SkyCD</Authors>
         <AssemblyTitle>SMB Internet Source</AssemblyTitle>
-        <Description>Browse and catalog files on Windows network shares.</Description>
+        <Description>Browse and catalog files on SMB network shares.</Description>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all"/>
+        <PackageReference Include="SMBLibrary" Version="[1.5.8.1]" GeneratePathProperty="true"/>
         <PackageReference Include="Vanara.PInvoke.Mpr" Version="5.0.8"/>
         <InternalsVisibleTo Include="SkyCD.Plugin.InternetSource.Smb.Tests"/>
         <AssemblyMetadata Include="AuthorUrl" Value="https://sourceforge.net/projects/skycd/"/>
     </ItemGroup>
     <ItemGroup>
         <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath=""/>
+        <None Include="../../THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/*.txt;../../THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/README.md" Pack="true" PackagePath="lib/$(TargetFramework)/THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/"/>
+        <None Include="$(PkgSMBLibrary)/lib/netstandard2.0/SMBLibrary.dll" Pack="true" PackagePath="lib/$(TargetFramework)/"/>
         <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico"/>
     </ItemGroup>
+    <Target Name="CollectMarketplaceFiles">
+        <ItemGroup>
+            <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json" PackagePath="lib/$(TargetFramework)/"/>
+        </ItemGroup>
+    </Target>
 </Project>

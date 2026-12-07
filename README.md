@@ -1,11 +1,15 @@
 # SkyCD.Plugin.InternetSource.Smb
 
-Adds **Windows network share (SMB)** internet sources to SkyCD 3.0.
+Adds **SMB network share** internet sources to SkyCD 3.0.
 
 Install **SMB Internet Source** from **Options → Plugins → Browse** and restart SkyCD.
 
-The transport is the Windows redirector; the plugin is Windows-only and fails with a typed
-platform error elsewhere. Read-only: uploads, moves and deletes are out of scope.
+The plugin uses the Windows redirector on Windows and SMBLibrary over SMB 2/3 on Linux and
+macOS. Enter a share name and credentials in the Internet source dialog. On Linux and macOS
+guest connections require server support, and directory reparse points are skipped to avoid
+recursive scan cycles. This is a read-only source.
+
+[SMBLibrary license and corresponding source](https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb/tree/main/THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later).
 
 To build, install the .NET 10 SDK and configure the SkyCD GitHub Packages source with a
 credential that has `read:packages` access.
@@ -22,6 +26,11 @@ dotnet pack src/SkyCD.Plugin.InternetSource.Smb/SkyCD.Plugin.InternetSource.Smb.
 ~~~sh
 dotnet test tests/SkyCD.Plugin.InternetSource.Smb.Tests/SkyCD.Plugin.InternetSource.Smb.Tests.csproj -c Release
 ~~~
+
+The live SMB test can run against an SMB 2/3 server. Set `SKYCD_TEST_SMB_HOST` to its hostname
+and expose a share named `fixture` on port 445. Give user `catalog-test` with password
+`fixture-password` read access, and create `nested/example.txt` containing exactly `skycd`.
+Use a dedicated test server for these fixture credentials.
 
 ## Host integration tests
 
