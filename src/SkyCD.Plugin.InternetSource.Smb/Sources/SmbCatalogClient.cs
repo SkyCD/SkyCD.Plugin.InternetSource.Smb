@@ -53,9 +53,9 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
         this.networkShares = networkShares ?? new WindowsSmbNetworkShare();
     }
 
-    private static readonly Lazy<IImage> SatelliteAntennaIcon = new(() => TwemojiIcons.Load("satellite-antenna"));
+    private static readonly Lazy<IImage> DesktopComputerIcon = new(() => TwemojiIcons.Load("desktop-computer"));
 
-    public object Icon => SatelliteAntennaIcon.Value;
+    public object Icon => DesktopComputerIcon.Value;
 
     public string Scheme => "smb";
 
