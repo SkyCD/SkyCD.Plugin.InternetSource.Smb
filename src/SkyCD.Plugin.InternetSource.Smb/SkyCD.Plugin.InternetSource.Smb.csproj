@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <Version>0.1.2</Version>
@@ -25,11 +26,12 @@
         <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath=""/>
         <None Include="../../THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/*.txt;../../THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/README.md" Pack="true" PackagePath="lib/$(TargetFramework)/THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/"/>
         <None Include="$(PkgSMBLibrary)/lib/netstandard2.0/SMBLibrary.dll" Pack="true" PackagePath="lib/$(TargetFramework)/"/>
+        <None Include="../../THIRD-PARTY-LICENSES/Vanara-MIT/LICENSE.txt" Pack="true" PackagePath="lib/$(TargetFramework)/THIRD-PARTY-LICENSES/Vanara-MIT/"/>
         <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico"/>
     </ItemGroup>
     <Target Name="CollectMarketplaceFiles">
         <ItemGroup>
-            <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json" PackagePath="lib/$(TargetFramework)/"/>
+            <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)Vanara.PInvoke.Mpr.dll;$(TargetDir)Vanara.Core.dll" PackagePath="lib/$(TargetFramework)/"/>
         </ItemGroup>
     </Target>
 </Project>
