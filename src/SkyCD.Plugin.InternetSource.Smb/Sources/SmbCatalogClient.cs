@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Vanara.PInvoke;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Sources;
 
@@ -25,15 +26,10 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
     private readonly IScanFileSystem fileSystem;
     private readonly Func<bool> isPlatformSupported;
     private readonly ISmbNetworkShare networkShares;
+    private readonly IPluginIconResolver iconResolver;
 
-    public SmbCatalogConnector()
-        : this(new RealScanFileSystem(), static () => OperatingSystem.IsWindows(), new WindowsSmbNetworkShare())
-    {
-    }
-
-    /// <summary>Builds the connector; <paramref name="fileSystem"/> is the test seam for a fake session.</summary>
-    internal SmbCatalogConnector(IScanFileSystem fileSystem)
-        : this(fileSystem, static () => OperatingSystem.IsWindows(), new WindowsSmbNetworkShare())
+    public SmbCatalogConnector(IPluginIconResolver iconResolver)
+        : this(new RealScanFileSystem(), static () => OperatingSystem.IsWindows(), iconResolver)
     {
     }
 
@@ -41,15 +37,16 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
     /// Test seam: <paramref name="isPlatformSupported"/> replaces the Windows-only check and
     /// <paramref name="networkShares"/> replaces the network-provider connection handling.
     /// </summary>
-    internal SmbCatalogConnector(
-        IScanFileSystem fileSystem,
-        Func<bool> isPlatformSupported,
-        ISmbNetworkShare? networkShares = null)
+    internal SmbCatalogConnector(IScanFileSystem fileSystem, Func<bool> isPlatformSupported,
+        IPluginIconResolver iconResolver, ISmbNetworkShare? networkShares = null)
     {
         this.fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
         this.isPlatformSupported = isPlatformSupported ?? throw new ArgumentNullException(nameof(isPlatformSupported));
         this.networkShares = networkShares ?? new WindowsSmbNetworkShare();
+        this.iconResolver = iconResolver;
     }
+
+    public object Icon => iconResolver.ResolveEmoji("🖥️");
 
     public string Scheme => "smb";
 

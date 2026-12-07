@@ -1,8 +1,8 @@
 using System.Linq;
-using SkyCD.Plugin.Runtime.Factories;
+using Avalonia.Media;
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.InternetSource.Smb.Sources;
 using SkyCD.Presentation.Scanning;
-using SkyCD.SDK.Capabilities.Sources;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using Xunit;
 
@@ -10,9 +10,6 @@ namespace SkyCD.Plugin.InternetSource.Smb.Tests;
 
 public sealed class RemoteCatalogProviderTests
 {
-    static RemoteCatalogProviderTests() =>
-        RemoteCatalogProviderRegistry.SetEnabledProviders([new SmbInternetSource()]);
-
     [Theory]
     [InlineData(@"\\server\share\path", "/share/path")]
     [InlineData("smb://server/share/path", "/share/path")]
@@ -37,11 +34,36 @@ public sealed class RemoteCatalogProviderTests
     }
 
     [Fact]
-    public void PluginDiscoveryAdvertisesExpectedSchemes()
+    public void ProviderAdvertisesExpectedSchemesWithResolvedIcons()
     {
-        var plugin = new DiscoveredPluginFactory().BuildFromAssembly(typeof(SmbInternetSource).Assembly);
-        Assert.Equal("SkyCD.Plugin.InternetSource.Smb", plugin.Id);
-        var provider = Assert.Single(plugin.Capabilities.OfType<IRemoteCatalogConnectorProvider>());
+        var resolver = new RecordingIconResolver();
+        var provider = new SmbInternetSource(resolver);
+        var icons = provider.Connectors.Select(connector => connector.Icon).ToArray();
+        Assert.All(icons, icon => Assert.Same(resolver.Image, icon));
+        Assert.Equal(["🖥️"], resolver.Requests);
         Assert.Equal(["smb"], provider.Connectors.Select(connector => connector.Scheme));
     }
+
+    [Fact]
+    public void SourceRequiresAnIconResolver()
+    {
+        Assert.Single(typeof(SmbInternetSource).GetConstructors());
+        Assert.Throws<System.ArgumentNullException>(() => new SmbInternetSource(null!));
+    }
+
+    private sealed class RecordingIconResolver : IPluginIconResolver
+    {
+        public DrawingImage Image { get; } = new();
+
+        public System.Collections.Generic.List<string> Requests { get; } = [];
+
+        public object ResolveEmoji(string emoji)
+        {
+            Requests.Add(emoji);
+            return Image;
+        }
+
+        public object ResolveImage(byte[] encodedImage) => throw new System.NotSupportedException();
+    }
+
 }

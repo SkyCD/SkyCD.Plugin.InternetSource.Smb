@@ -46,7 +46,7 @@ public sealed class SmbCatalogConnectorTests
         fileSystem.AddDirectory($@"\\{Host}\share\docs");
         fileSystem.AddFile($@"\\{Host}\share\docs\file one.txt", length: 42);
         fileSystem.AddDirectory($@"\\{Host}\share\docs\sub");
-        var connector = new SmbCatalogConnector(fileSystem, () => true);
+        var connector = new SmbCatalogConnector(fileSystem, () => true, RemoteCatalogTestSetup.Icons);
 
         using var session = connector.Connect(Location(), Guest(), CancellationToken.None);
         var entries = session.ListDirectory("/share/docs");
@@ -65,7 +65,7 @@ public sealed class SmbCatalogConnectorTests
     {
         var fileSystem = new FakeScanFileSystem();
         fileSystem.AddDirectory($@"\\{Host}\share\docs");
-        var connector = new SmbCatalogConnector(fileSystem, () => true);
+        var connector = new SmbCatalogConnector(fileSystem, () => true, RemoteCatalogTestSetup.Icons);
 
         using var session = connector.Connect(Location(), Guest(), CancellationToken.None);
         var exception = Assert.Throws<RemoteDirectoryNotFoundException>(() =>
@@ -77,7 +77,7 @@ public sealed class SmbCatalogConnectorTests
     [Fact]
     public void NormalizePath_FoldsBackslashesAndParentSegments()
     {
-        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => true);
+        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => true, RemoteCatalogTestSetup.Icons);
 
         Assert.Equal("/share/docs", connector.NormalizePath(@"\share\docs\..\docs\"));
         Assert.Equal("/", connector.NormalizePath(null));
@@ -88,7 +88,7 @@ public sealed class SmbCatalogConnectorTests
     [Fact]
     public void ResolveCredentials_AnonymousUsesTheLogonSession()
     {
-        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => true);
+        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => true, RemoteCatalogTestSetup.Icons);
 
         Assert.Equal((string.Empty, string.Empty), connector.ResolveCredentials(Guest()));
         Assert.Equal(
@@ -99,7 +99,7 @@ public sealed class SmbCatalogConnectorTests
     [Fact]
     public void ResolveCredentials_IncompleteAccount_FailsWithTypedAuthenticationError()
     {
-        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => true);
+        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => true, RemoteCatalogTestSetup.Icons);
 
         Assert.Throws<RemoteAuthenticationException>(() =>
             connector.ResolveCredentials(new RemoteCredentials("alice", "", anonymous: false)));
@@ -110,7 +110,7 @@ public sealed class SmbCatalogConnectorTests
     [Fact]
     public void Connect_UnsupportedPlatform_FailsWithTypedPlatformError()
     {
-        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => false);
+        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => false, RemoteCatalogTestSetup.Icons);
 
         Assert.Throws<RemotePlatformNotSupportedException>(() =>
             connector.Connect(Location(), Guest(), CancellationToken.None));
@@ -119,7 +119,7 @@ public sealed class SmbCatalogConnectorTests
     [Fact]
     public void Connect_CancelledToken_ThrowsOperationCanceled()
     {
-        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => true);
+        var connector = new SmbCatalogConnector(new FakeScanFileSystem(), () => true, RemoteCatalogTestSetup.Icons);
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
 
