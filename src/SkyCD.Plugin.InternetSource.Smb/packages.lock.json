@@ -8,6 +8,12 @@
         "resolved": "3.0.0-alpha.26",
         "contentHash": "bsVga9esaZ0jqJhdxxoJV1tYP2Cz+F7mrPBhmUaKmk5aOzyaae9jisspnnhPf/hjSHA8KAL1vYrNZchp0MFY2Q=="
       },
+      "SMBLibrary": {
+        "type": "Direct",
+        "requested": "[1.5.8.1, 1.5.8.1]",
+        "resolved": "1.5.8.1",
+        "contentHash": "C7fVrj7AiF9C9E3VwEVJgQIeml1qKea7blhtIpK6eZsgoVI7r6iniKRUWHBDEFa9msq24AdJmpLUrbXjeoH2EQ=="
+      },
       "Vanara.PInvoke.Mpr": {
         "type": "Direct",
         "requested": "[5.0.8, )",

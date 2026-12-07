@@ -12,14 +12,7 @@ using SkyCD.SDK.Services;
 namespace SkyCD.Plugin.InternetSource.Smb.Sources;
 
 /// <summary>
-/// Establishes a catalog session over a Windows SMB share (#626). Addresses are normalized to
-/// the seam's path model for both <c>smb://server/share/path</c> and UNC
-/// <c>\\server\share\path</c>; the transport is the Windows redirector via
-/// <see cref="IScanFileSystem"/> — no SMB protocol code and no extra dependency (the NuGet SMB
-/// clients are LGPL and therefore blocked by the dependency license policy).
-/// The provider is Windows-only: other platforms fail with the typed
-/// <see cref="RemotePlatformNotSupportedException"/>. Read-only: uploads, moves and deletes
-/// are out of scope.
+/// Connects to SMB shares through the Windows redirector or a managed SMB client.
 /// </summary>
 public sealed class SmbCatalogConnector : IRemoteCatalogConnector
 {
@@ -27,14 +20,16 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
     private readonly Func<bool> isPlatformSupported;
     private readonly ISmbNetworkShare networkShares;
     private readonly IPluginIconResolver iconResolver;
+    private readonly bool useManagedTransport;
 
     public SmbCatalogConnector(IPluginIconResolver iconResolver)
-        : this(new RealScanFileSystem(), static () => OperatingSystem.IsWindows(), iconResolver)
+        : this(new RealScanFileSystem(), static () => OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS(), iconResolver)
     {
+        useManagedTransport = !OperatingSystem.IsWindows();
     }
 
     /// <summary>
-    /// Test seam: <paramref name="isPlatformSupported"/> replaces the Windows-only check and
+    /// Test seam: <paramref name="isPlatformSupported"/> replaces the platform check and
     /// <paramref name="networkShares"/> replaces the network-provider connection handling.
     /// </summary>
     internal SmbCatalogConnector(IScanFileSystem fileSystem, Func<bool> isPlatformSupported,
@@ -52,7 +47,7 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
 
     public int DefaultPort => 445;
 
-    /// <summary>The Windows redirector secures the transport; FTPS TLS modes do not apply.</summary>
+    /// <summary>FTPS TLS modes do not apply to SMB.</summary>
     public RemoteTlsMode DefaultTlsMode => RemoteTlsMode.Off;
 
     /// <summary>Windows share paths are case-insensitive, like the local scan on Windows.</summary>
@@ -106,6 +101,12 @@ public sealed class SmbCatalogConnector : IRemoteCatalogConnector
         if (location.Port != DefaultPort)
         {
             throw new RemotePortNotSupportedException(Scheme, location.Port, DefaultPort);
+        }
+
+        if (useManagedTransport)
+        {
+            return ManagedSmbSession.Connect(location, credentials.Anonymous ? null : credentials.Domain,
+                resolved.Username, resolved.Password, cancellationToken);
         }
 
         var shareRoot = ShareRoot(location);
