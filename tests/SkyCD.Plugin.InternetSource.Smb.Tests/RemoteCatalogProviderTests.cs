@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using System.Linq;
 using SkyCD.Plugin.Runtime.Factories;
 using SkyCD.Plugin.InternetSource.Smb.Sources;
@@ -42,6 +43,8 @@ public sealed class RemoteCatalogProviderTests
         var plugin = new DiscoveredPluginFactory().BuildFromAssembly(typeof(SmbInternetSource).Assembly);
         Assert.Equal("SkyCD.Plugin.InternetSource.Smb", plugin.Id);
         var provider = Assert.Single(plugin.Capabilities.OfType<IRemoteCatalogConnectorProvider>());
+        var icons = provider.Connectors.Select(connector => Assert.IsAssignableFrom<IImage>(connector.Icon)).ToArray();
+        Assert.Equal(icons.Length, icons.Distinct().Count());
         Assert.Equal(["smb"], provider.Connectors.Select(connector => connector.Scheme));
     }
 }
