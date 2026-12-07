@@ -23,7 +23,7 @@
     </ItemGroup>
     <ItemGroup>
         <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath=""/>
-        <None Include="../../Licenses/*.txt;../../Licenses/README.md" Pack="true" PackagePath="lib/$(TargetFramework)/Licenses/"/>
+        <None Include="../../THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/*.txt;../../THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/README.md" Pack="true" PackagePath="lib/$(TargetFramework)/THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/"/>
         <None Include="$(PkgSMBLibrary)/lib/netstandard2.0/SMBLibrary.dll" Pack="true" PackagePath="lib/$(TargetFramework)/"/>
         <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico"/>
     </ItemGroup>

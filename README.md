@@ -9,7 +9,7 @@ macOS. Enter a share name and credentials in the Internet source dialog. On Linu
 guest connections require server support, and directory reparse points are skipped to avoid
 recursive scan cycles. This is a read-only source.
 
-[SMBLibrary license and corresponding source](https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb/tree/main/Licenses).
+[SMBLibrary license and corresponding source](https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb/tree/main/THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later).
 
 To build, install the .NET 10 SDK and configure the SkyCD GitHub Packages source with a
 credential that has `read:packages` access.
