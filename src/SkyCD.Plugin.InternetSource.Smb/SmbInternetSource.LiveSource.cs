@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using SkyCD.Plugin.InternetSource.Smb.Sources;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Sources;
@@ -18,7 +19,7 @@ namespace SkyCD.Plugin.InternetSource.Smb;
 
 public sealed partial class SmbInternetSource
 {
-    private const string ConnectionSetting = "skycd.remote_connection";
+    private const string ConnectionProperty = "skycd.remote_connection";
     private const string InitialListingComplete = "skycd.remote_initial_listing_complete";
     private const string SyncEnabled = "skycd.remote_sync_enabled";
     private const string RemoteRecordId = "skycd.remote_record_id";
@@ -27,7 +28,7 @@ public sealed partial class SmbInternetSource
 
     public LiveSourceType Type => LiveSourceType.InternetSource;
     public IReadOnlyCollection<string> SupportedFolderTypes => Connectors.Select(connector => connector.Scheme).ToArray();
-    public string[] SecretPropertiesNames => [ConnectionSetting];
+    public string[] SecretPropertiesNames => [ConnectionProperty];
 
     public Task<PluginConfigurationPage?> GetFormFieldsForCreateAsync(string folderType, string? catalogPath,
         string? catalogParentId, CancellationToken cancellationToken = default)
@@ -83,7 +84,7 @@ public sealed partial class SmbInternetSource
                     Success = true,
                     Settings = new Dictionary<string, string?>
                     {
-                        [ConnectionSetting] = JsonSerializer.Serialize(new ConnectionSettings(location, credentials)),
+                        [ConnectionProperty] = JsonSerializer.Serialize(new ConnectionSettings(location, credentials)),
                         [SyncEnabled] = (sync.IsChecked == true).ToString()
                     }
                 };
@@ -113,10 +114,10 @@ public sealed partial class SmbInternetSource
             return;
         }
 
-        if (catalog is null || folder.Properties.GetValueOrDefault(ConnectionSetting) is not string saved ||
-            JsonSerializer.Deserialize<ConnectionSettings>(saved) is not { } connection ||
+        if (catalog is null || folder.Properties.GetValueOrDefault(ConnectionProperty) is not string saved ||
+            JsonSerializer.Deserialize<ConnectionSettings>(saved) is not { Location: { } location, Credentials: not null } connection ||
             Connectors.FirstOrDefault(connector => connector.Scheme == folder.SourceType &&
-                connector.Scheme == connection.Location.Scheme) is not { } transport)
+                connector.Scheme == location.Scheme) is not { } transport)
         {
             return;
         }
@@ -146,7 +147,9 @@ public sealed partial class SmbInternetSource
         }
     }
 
-    private static Dictionary<string, CatalogRecord> ReadRecords(IRemoteCatalogConnector transport,
+    private sealed record ConnectionSettings(RemoteLocation Location, RemoteCredentials Credentials);
+
+    private static Dictionary<string, CatalogRecord> ReadRecords(SmbCatalogConnector transport,
         ConnectionSettings connection, string folderId, CancellationToken cancellationToken)
     {
         var records = new Dictionary<string, CatalogRecord>(transport.PathComparer);
@@ -200,5 +203,4 @@ public sealed partial class SmbInternetSource
 
     public Task UnregisterAsync(ICatalogMediaToken token, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    private sealed record ConnectionSettings(RemoteLocation Location, RemoteCredentials Credentials);
 }

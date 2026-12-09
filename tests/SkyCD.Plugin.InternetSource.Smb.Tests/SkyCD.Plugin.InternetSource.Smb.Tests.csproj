@@ -14,6 +14,5 @@
     <ItemGroup>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
         <ProjectReference Include="../../src/SkyCD.Plugin.InternetSource.Smb/SkyCD.Plugin.InternetSource.Smb.csproj" />
-        <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Presentation/SkyCD.Presentation.csproj" />
     </ItemGroup>
 </Project>
