@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
@@ -25,6 +26,7 @@ public sealed partial class SmbInternetSource
     private const string RemoteRecordId = "skycd.remote_record_id";
     private const string SourceFolderId = "skycd.remote_source_folder_id";
     private readonly ICatalogService? catalog;
+    private readonly ConcurrentDictionary<string, RegisteredConnection> registered = new(StringComparer.Ordinal);
 
     public LiveSourceType Type => LiveSourceType.InternetSource;
     public IReadOnlyCollection<string> SupportedFolderTypes => Connectors.Select(connector => connector.Scheme).ToArray();
@@ -112,18 +114,19 @@ public sealed partial class SmbInternetSource
 
     public async Task RegisterAsync(CatalogRecord folder, ICatalogMediaToken token, CancellationToken cancellationToken)
     {
-        var listed = Equals(folder.Properties.GetValueOrDefault(InitialListingComplete), true);
-        if (listed && !string.Equals(folder.Properties.GetValueOrDefault(SyncEnabled) as string,
-                bool.TrueString, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
         if (catalog is null || folder.Properties.GetValueOrDefault(ConnectionProperty) is not string saved ||
             JsonSerializer.Deserialize<ConnectionSettings>(saved) is not { Location: { } location, Credentials: not null } connection ||
             Connectors.FirstOrDefault(connector => connector.Scheme == folder.SourceType &&
                 connector.Scheme == location.Scheme) is not { } transport)
         {
+            return;
+        }
+
+        var listed = Equals(folder.Properties.GetValueOrDefault(InitialListingComplete), true);
+        if (listed && !string.Equals(folder.Properties.GetValueOrDefault(SyncEnabled) as string,
+                bool.TrueString, StringComparison.OrdinalIgnoreCase))
+        {
+            registered[folder.Id] = new(token, transport, connection);
             return;
         }
 
@@ -150,6 +153,9 @@ public sealed partial class SmbInternetSource
                 Properties = new Dictionary<string, object?> { [InitialListingComplete] = true }
             }, cancellationToken).ConfigureAwait(false);
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        registered[folder.Id] = new(token, transport, connection);
     }
 
     private sealed record ConnectionSettings(RemoteLocation Location, RemoteCredentials Credentials);
@@ -186,7 +192,8 @@ public sealed partial class SmbInternetSource
 
                 var properties = entry.Properties is { } sourceProperties
                     ? new Dictionary<string, object?>(sourceProperties) : new Dictionary<string, object?>();
-                properties[RemoteRecordId] = entry.FullName;
+                var transferPath = "/" + folderId + connection.Location.Path.TrimEnd('/') + "/" + path;
+                properties[RemoteRecordId] = transferPath;
                 properties[SourceFolderId] = folderId;
                 properties["RealPath"] = entry.DirectoryPath;
                 if (entry.ModifiedUtc is { } modified)
@@ -194,7 +201,7 @@ public sealed partial class SmbInternetSource
                     properties["FileDateTime"] = modified.ToString("O", CultureInfo.InvariantCulture);
                 }
 
-                records[entry.FullName] = new CatalogRecord(entry.FullName, entry.Name, CatalogRecordKind.File)
+                records[transferPath] = new CatalogRecord(transferPath, entry.Name, CatalogRecordKind.File)
                 {
                     Path = path,
                     Size = Math.Max(0, entry.Size),
@@ -206,6 +213,19 @@ public sealed partial class SmbInternetSource
         return records;
     }
 
-    public Task UnregisterAsync(ICatalogMediaToken token, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task UnregisterAsync(ICatalogMediaToken token, CancellationToken cancellationToken)
+    {
+        foreach (var registration in registered)
+        {
+            if (ReferenceEquals(registration.Value.Token, token))
+            {
+                registered.TryRemove(registration);
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private sealed record RegisteredConnection(ICatalogMediaToken Token, SmbCatalogConnector Transport, ConnectionSettings Settings);
 
 }
