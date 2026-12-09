@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using SkyCD.Plugin.InternetSource.Smb.Sources;
-using SkyCD.SDK.Capabilities.Sources;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.Smb;
 
-public sealed class SmbInternetSource : IRemoteCatalogConnectorProvider, IRemoteConnectionUiCapability
+public sealed class SmbInternetSource : IRemoteCatalogConnectorProvider
 {
     public SmbInternetSource(IPluginIconResolver iconResolver)
     {
@@ -19,6 +18,4 @@ public sealed class SmbInternetSource : IRemoteCatalogConnectorProvider, IRemote
     }
 
     public IReadOnlyList<IRemoteCatalogConnector> Connectors { get; }
-
-    public IReadOnlyCollection<string> Schemes { get; } = ["smb"];
 }
