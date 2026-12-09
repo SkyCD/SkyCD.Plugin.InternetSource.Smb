@@ -98,8 +98,13 @@ public sealed partial class SmbInternetSource
 
     private static TextBox AddField(Panel fields, string label, string? value = null, bool secret = false)
     {
-        var input = new TextBox { Text = value, PlaceholderText = label, Classes = { "source-field" },
-            PasswordChar = secret ? '●' : '\0' };
+        var input = new TextBox
+        {
+            Text = value,
+            PlaceholderText = label,
+            Classes = { "source-field" },
+            PasswordChar = secret ? '●' : '\0'
+        };
         AutomationProperties.SetName(input, label);
         fields.Children.Add(input);
         return input;
