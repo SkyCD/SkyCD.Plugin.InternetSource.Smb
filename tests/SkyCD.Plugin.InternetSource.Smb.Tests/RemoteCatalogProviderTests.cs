@@ -1,3 +1,7 @@
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.Capabilities.Sources;
 using System.Linq;
 using Avalonia.Media;
 using SkyCD.Plugin.InternetSource.Smb.Sources;
@@ -8,6 +12,19 @@ namespace SkyCD.Plugin.InternetSource.Smb.Tests;
 
 public sealed class RemoteCatalogProviderTests
 {
+    [Fact]
+    public async Task LiveSourceCreatesSetupWithAutomaticSyncDisabled()
+    {
+        var source = new SmbInternetSource(new RecordingIconResolver());
+        Assert.Equal(LiveSourceType.InternetSource, Assert.IsAssignableFrom<ILiveSource>(source).Type);
+        Assert.Contains("smb", source.SupportedFolderTypes);
+        using var page = Assert.IsType<PluginConfigurationPage>(await source.GetFormFieldsForCreateAsync(
+            "smb", "/catalog.skycd", null));
+        var setup = Assert.IsType<StackPanel>(page.Content);
+        var sync = Assert.Single(setup.Children.OfType<CheckBox>(), option => Equals(option.Content, "Sync automatically"));
+        Assert.False(sync.IsChecked);
+    }
+
     [Fact]
     public void ProviderAdvertisesExpectedSchemesWithResolvedIcons()
     {
