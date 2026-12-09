@@ -4,7 +4,7 @@
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <Version>0.1.2</Version>
+        <Version>0.1.3</Version>
         <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);CollectMarketplaceFiles</TargetsForTfmSpecificContentInPackage>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb</RepositoryUrl>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb</PackageProjectUrl>
@@ -16,6 +16,7 @@
         <Description>Browse and catalog files on SMB network shares.</Description>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="Avalonia" Version="12.1.6"/>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all"/>
         <PackageReference Include="SMBLibrary" Version="[1.5.8.1]" GeneratePathProperty="true"/>
         <PackageReference Include="Vanara.PInvoke.Mpr" Version="5.0.8"/>

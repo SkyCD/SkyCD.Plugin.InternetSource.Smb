@@ -14,7 +14,7 @@ namespace SkyCD.Plugin.InternetSource.Smb.Sources;
 /// <summary>
 /// Connects to SMB shares through the Windows redirector or a managed SMB client.
 /// </summary>
-public sealed class SmbCatalogConnector : IRemoteCatalogConnector
+internal sealed class SmbCatalogConnector
 {
     private readonly IScanFileSystem fileSystem;
     private readonly Func<bool> isPlatformSupported;

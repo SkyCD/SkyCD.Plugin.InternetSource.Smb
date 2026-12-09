@@ -1,24 +1,22 @@
 using System;
 using System.Collections.Generic;
 using SkyCD.Plugin.InternetSource.Smb.Sources;
-using SkyCD.SDK.Capabilities.Sources;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 
 namespace SkyCD.Plugin.InternetSource.Smb;
 
-public sealed class SmbInternetSource : IRemoteCatalogConnectorProvider, IRemoteConnectionUiCapability
+public sealed partial class SmbInternetSource : SkyCD.SDK.Capabilities.Sources.ILiveSource, SkyCD.SDK.Capabilities.IHasSecretProperties, IRemoteCatalogFileSession
 {
-    public SmbInternetSource(IPluginIconResolver iconResolver)
+    public SmbInternetSource(IPluginIconResolver iconResolver, ICatalogService? catalog = null)
     {
         ArgumentNullException.ThrowIfNull(iconResolver);
+        this.catalog = catalog;
         Connectors =
         [
             new SmbCatalogConnector(iconResolver),
         ];
     }
 
-    public IReadOnlyList<IRemoteCatalogConnector> Connectors { get; }
-
-    public IReadOnlyCollection<string> Schemes { get; } = ["smb"];
+    internal IReadOnlyList<SmbCatalogConnector> Connectors { get; }
 }
