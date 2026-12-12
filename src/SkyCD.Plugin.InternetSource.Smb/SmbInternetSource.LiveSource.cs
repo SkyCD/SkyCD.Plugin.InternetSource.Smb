@@ -15,6 +15,7 @@ using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Sources;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using SkyCD.SDK.Services;
+using SkyCD.UI.Controls.Inputs;
 
 namespace SkyCD.Plugin.InternetSource.Smb;
 
@@ -44,7 +45,9 @@ public sealed partial class SmbInternetSource
         var fields = new StackPanel();
         fields.Bind(StackPanel.SpacingProperty, fields.GetResourceObservable("SkySpaceSm"));
         var host = AddField(fields, "Host");
-        var port = AddField(fields, "Port", connector.DefaultPort.ToString(CultureInfo.InvariantCulture));
+        var port = new SkyNumericUpDown { Minimum = 1, Maximum = 65535, Value = connector.DefaultPort, Watermark = "Port" };
+        AutomationProperties.SetName(port, "Port");
+        fields.Children.Add(port);
         var path = AddField(fields, "Share and folder", "/");
         var domain = AddField(fields, "Domain");
         var username = AddField(fields, "Username");
@@ -58,12 +61,12 @@ public sealed partial class SmbInternetSource
         {
             var server = host.Text?.Trim() ?? string.Empty;
             if (Uri.CheckHostName(server) == UriHostNameType.Unknown ||
-                !int.TryParse(port.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var portNumber) ||
-                portNumber is < 1 or > 65535)
+                port.Value is not (>= 1 and <= 65535))
             {
                 return new PluginConfigurationResult { Success = false, Error = "Enter a valid server host and port." };
             }
 
+            var portNumber = (int)port.Value.Value;
             var location = new RemoteLocation(connector.Scheme, server, portNumber, connector.NormalizePath(path.Text),
                 new UriBuilder(connector.Scheme, server, portNumber).Uri.AbsoluteUri, connector.DefaultTlsMode);
             var useAnonymous = anonymous.IsChecked == true;
