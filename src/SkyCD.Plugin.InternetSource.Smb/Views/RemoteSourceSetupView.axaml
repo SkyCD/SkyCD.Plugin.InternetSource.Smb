@@ -1,6 +1,6 @@
 <StackPanel xmlns="https://github.com/avaloniaui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-            xmlns:inputs="clr-namespace:SkyCD.UI.Controls.Inputs;assembly=SkyCD.UI"
+            xmlns:inputs="clr-namespace:SkyCD.UI.Controls.Inputs;assembly=SkyCD.UI.Components"
             x:Class="SkyCD.Plugin.InternetSource.Smb.Views.RemoteSourceSetupView"
             Spacing="{DynamicResource SkySpaceSm}">
     <TextBox x:Name="Host" Classes="source-field" PlaceholderText="Host" AutomationProperties.Name="Host" />
