@@ -20,7 +20,7 @@ public sealed class RemoteCatalogProviderTests
         Assert.Contains("smb", source.SupportedFolderTypes);
         using var page = Assert.IsType<PluginConfigurationPage>(await source.GetFormFieldsForCreateAsync(
             "smb", "/catalog.skycd", null));
-        var setup = Assert.IsType<StackPanel>(page.Content);
+        var setup = Assert.IsAssignableFrom<StackPanel>(page.Content);
         var sync = Assert.Single(setup.Children.OfType<CheckBox>(), option => Equals(option.Content, "Sync automatically"));
         Assert.False(sync.IsChecked);
     }

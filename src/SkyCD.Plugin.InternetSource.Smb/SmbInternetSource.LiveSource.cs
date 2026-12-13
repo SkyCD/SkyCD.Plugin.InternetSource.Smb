@@ -6,16 +6,13 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Avalonia;
-using Avalonia.Automation;
-using Avalonia.Controls;
 using SkyCD.Plugin.InternetSource.Smb.Sources;
+using SkyCD.Plugin.InternetSource.Smb.Views;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Sources;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using SkyCD.SDK.Services;
-using SkyCD.UI.Controls.Inputs;
 
 namespace SkyCD.Plugin.InternetSource.Smb;
 
@@ -42,36 +39,23 @@ public sealed partial class SmbInternetSource
             return Task.FromResult<PluginConfigurationPage?>(null);
         }
 
-        var fields = new StackPanel();
-        fields.Bind(StackPanel.SpacingProperty, fields.GetResourceObservable("SkySpaceSm"));
-        var host = AddField(fields, "Host");
-        var port = new SkyNumericUpDown { Minimum = 1, Maximum = 65535, Value = connector.DefaultPort, Watermark = "Port" };
-        AutomationProperties.SetName(port, "Port");
-        fields.Children.Add(port);
-        var path = AddField(fields, "Share and folder", "/");
-        var domain = AddField(fields, "Domain");
-        var username = AddField(fields, "Username");
-        var password = AddField(fields, "Password", secret: true);
-        var anonymous = new CheckBox { Content = "Anonymous" };
-        var sync = new CheckBox { Content = "Sync automatically", IsChecked = false };
-        fields.Children.Add(anonymous);
-        fields.Children.Add(sync);
-
+        var fields = new RemoteSourceSetupView();
+        fields.Port.Value = connector.DefaultPort;
         return Task.FromResult<PluginConfigurationPage?>(new(() => fields, async token =>
         {
-            var server = host.Text?.Trim() ?? string.Empty;
+            var server = fields.Host.Text?.Trim() ?? string.Empty;
             if (Uri.CheckHostName(server) == UriHostNameType.Unknown ||
-                port.Value is not (>= 1 and <= 65535))
+                fields.Port.Value is not (>= 1 and <= 65535))
             {
                 return new PluginConfigurationResult { Success = false, Error = "Enter a valid server host and port." };
             }
 
-            var portNumber = (int)port.Value.Value;
-            var location = new RemoteLocation(connector.Scheme, server, portNumber, connector.NormalizePath(path.Text),
+            var portNumber = (int)fields.Port.Value.Value;
+            var location = new RemoteLocation(connector.Scheme, server, portNumber, connector.NormalizePath(fields.Path.Text),
                 new UriBuilder(connector.Scheme, server, portNumber).Uri.AbsoluteUri, connector.DefaultTlsMode);
-            var useAnonymous = anonymous.IsChecked == true;
-            var credentials = new RemoteCredentials(useAnonymous ? null : username.Text, useAnonymous ? null : password.Text,
-                useAnonymous, domain: useAnonymous ? null : domain.Text);
+            var useAnonymous = fields.Anonymous.IsChecked == true;
+            var credentials = new RemoteCredentials(useAnonymous ? null : fields.Username.Text, useAnonymous ? null : fields.Password.Text,
+                useAnonymous, domain: useAnonymous ? null : fields.Domain.Text);
             if (!connector.CanConfirmCredentials(credentials))
             {
                 return new PluginConfigurationResult { Success = false, Error = "Enter the credentials required by the server." };
@@ -90,7 +74,7 @@ public sealed partial class SmbInternetSource
                     Settings = new Dictionary<string, string?>
                     {
                         [ConnectionProperty] = JsonSerializer.Serialize(new ConnectionSettings(location, credentials)),
-                        [SyncEnabled] = (sync.IsChecked == true).ToString()
+                        [SyncEnabled] = (fields.Sync.IsChecked == true).ToString()
                     }
                 };
             }
@@ -99,20 +83,6 @@ public sealed partial class SmbInternetSource
                 return new PluginConfigurationResult { Success = false, Error = SecretSanitizer.Sanitize(exception.Message) };
             }
         }));
-    }
-
-    private static TextBox AddField(Panel fields, string label, string? value = null, bool secret = false)
-    {
-        var input = new TextBox
-        {
-            Text = value,
-            PlaceholderText = label,
-            Classes = { "source-field" },
-            PasswordChar = secret ? '●' : '\0'
-        };
-        AutomationProperties.SetName(input, label);
-        fields.Children.Add(input);
-        return input;
     }
 
     public async Task RegisterAsync(CatalogRecord folder, ICatalogMediaToken token, CancellationToken cancellationToken)
