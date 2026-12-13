@@ -1,0 +1,14 @@
+<StackPanel xmlns="https://github.com/avaloniaui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:inputs="clr-namespace:SkyCD.UI.Controls.Inputs;assembly=SkyCD.UI"
+            x:Class="SkyCD.Plugin.InternetSource.Smb.Views.RemoteSourceSetupView"
+            Spacing="{DynamicResource SkySpaceSm}">
+    <TextBox x:Name="Host" Classes="source-field" PlaceholderText="Host" AutomationProperties.Name="Host" />
+    <inputs:SkyNumericUpDown x:Name="Port" Minimum="1" Maximum="65535" PlaceholderText="Port" AutomationProperties.Name="Port" />
+    <TextBox x:Name="Path" Classes="source-field" PlaceholderText="Share and folder" AutomationProperties.Name="Share and folder" Text="/" />
+    <TextBox x:Name="Domain" Classes="source-field" PlaceholderText="Domain" AutomationProperties.Name="Domain" />
+    <TextBox x:Name="Username" Classes="source-field" PlaceholderText="Username" AutomationProperties.Name="Username" />
+    <TextBox x:Name="Password" Classes="source-field" PlaceholderText="Password" AutomationProperties.Name="Password" PasswordChar="●" />
+    <CheckBox x:Name="Anonymous" Content="Anonymous" />
+    <CheckBox x:Name="Sync" Content="Sync automatically" IsChecked="False" />
+</StackPanel>
