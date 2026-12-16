@@ -103,7 +103,7 @@ If something goes wrong, SkyCD reports it before the folder is created:
   [marketplace manifest](https://skycd.github.io/SkyCD.Plugin.InternetSource.Smb/plugins.json) ·
   [NuGet service index](https://skycd.github.io/SkyCD.Plugin.InternetSource.Smb/index.json).
 
-This plugin is BSD-2-Clause licensed. On Linux and macOS it bundles
+On Linux and macOS it bundles
 [SMBLibrary](https://github.com/TalAloni/SMBLibrary), which is licensed LGPL-3.0-or-later; its
 license and corresponding source are in
 [THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later](THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later).
