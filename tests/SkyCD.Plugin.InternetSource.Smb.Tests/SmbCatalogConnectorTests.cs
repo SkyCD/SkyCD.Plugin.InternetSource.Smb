@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using SkyCD.Plugin.InternetSource.Smb.Sources;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.Capabilities.Sources.RemoteCatalog.Exceptions;
 using Xunit;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Tests;
