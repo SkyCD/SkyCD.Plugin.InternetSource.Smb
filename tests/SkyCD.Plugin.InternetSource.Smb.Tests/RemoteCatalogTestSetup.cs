@@ -1,4 +1,5 @@
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Services.Exceptions;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Tests;
 
