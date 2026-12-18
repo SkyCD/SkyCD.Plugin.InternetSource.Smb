@@ -20,7 +20,6 @@ namespace SkyCD.Plugin.InternetSource.Smb;
 
 public sealed partial class SmbInternetSource
 {
-    private static readonly string ConnectionProperty = JsonNamingPolicy.CamelCase.ConvertName(nameof(SmbSourceConfiguration.Connection));
     private static readonly string InitialListingComplete = JsonNamingPolicy.CamelCase.ConvertName(nameof(SmbSourceConfiguration.InitialListingComplete));
     private const string RemoteRecordId = "skycd.remote_record_id";
     private const string SourceFolderId = "skycd.remote_source_folder_id";
@@ -31,7 +30,12 @@ public sealed partial class SmbInternetSource
     public System.Type ConfigurationModelType => typeof(SmbSourceConfiguration);
 
     public IReadOnlyCollection<string> SupportedFolderTypes => Connectors.Select(connector => connector.Scheme).ToArray();
-    public string[] SecretPropertiesNames => [$"{KnownPropertyKeys.LiveSourceConfiguration}.{ConnectionProperty}"];
+    public string[] SecretPropertiesNames =>
+    [
+        $"{KnownPropertyKeys.LiveSourceConfiguration}.username",
+        $"{KnownPropertyKeys.LiveSourceConfiguration}.password",
+        $"{KnownPropertyKeys.LiveSourceConfiguration}.domain",
+    ];
 
     public Task<PluginConfigurationPage?> GetFormFieldsForCreateAsync(string folderType, string? catalogPath,
         string? catalogParentId, CancellationToken cancellationToken = default)
@@ -74,11 +78,7 @@ public sealed partial class SmbInternetSource
                 return new PluginConfigurationResult
                 {
                     Success = true,
-                    Settings = new Dictionary<string, string?>
-                    {
-                        [ConnectionProperty] = JsonSerializer.Serialize(new ConnectionSettings(location, credentials)),
-                        ["isEnabled"] = (fields.Sync.IsChecked == true).ToString()
-                    }
+                    Settings = CreateSettings(location, credentials, fields.Sync.IsChecked == true)
                 };
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -88,17 +88,36 @@ public sealed partial class SmbInternetSource
         }));
     }
 
+    internal static IReadOnlyDictionary<string, string?> CreateSettings(RemoteLocation location, RemoteCredentials credentials,
+        bool syncEnabled) => new Dictionary<string, string?>
+        {
+            ["connectionType"] = location.Scheme,
+            ["host"] = location.Host,
+            ["port"] = location.Port.ToString(CultureInfo.InvariantCulture),
+            ["path"] = location.Path,
+            ["username"] = credentials.Anonymous ? null : credentials.Username,
+            ["password"] = credentials.Anonymous ? null : credentials.Password,
+            ["anonymous"] = credentials.Anonymous.ToString(),
+            ["domain"] = credentials.Anonymous ? null : credentials.Domain,
+            ["isEnabled"] = syncEnabled.ToString(),
+        };
+
     public async Task RegisterAsync(CatalogRecord folder, ICatalogMediaToken token, CancellationToken cancellationToken)
     {
         var configuration = folder.Properties.GetValue<SmbSourceConfiguration>(KnownPropertyKeys.LiveSourceConfiguration);
         if (catalog is null || configuration is null ||
-            configuration.Connection is not string saved ||
-            JsonSerializer.Deserialize<ConnectionSettings>(saved) is not { Location: { } location, Credentials: not null } connection ||
+            configuration.Host is not { } host || Uri.CheckHostName(host) == UriHostNameType.Unknown ||
+            configuration.Port is < 1 or > 65535 || configuration.Path is not { } path ||
             Connectors.FirstOrDefault(connector => connector.Scheme == folder.SourceType &&
-                connector.Scheme == location.Scheme) is not { } transport)
+                connector.Scheme == configuration.ConnectionType) is not { } transport)
         {
             return;
         }
+
+        var location = new RemoteLocation(transport.Scheme, host, configuration.Port, transport.NormalizePath(path),
+            new UriBuilder(transport.Scheme, host, configuration.Port).Uri.AbsoluteUri, transport.DefaultTlsMode);
+        var credentials = new RemoteCredentials(configuration.Username, configuration.Password, configuration.Anonymous, domain: configuration.Domain);
+        var connection = new ConnectionSettings(location, credentials);
 
         var listed = configuration.InitialListingComplete;
         if (listed && !configuration.IsEnabled)
