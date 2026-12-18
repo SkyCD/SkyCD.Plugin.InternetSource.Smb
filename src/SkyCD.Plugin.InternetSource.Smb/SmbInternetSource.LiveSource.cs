@@ -1,3 +1,5 @@
+using SkyCD.SDK.Properties;
+using SkyCD.Plugin.InternetSource.Smb.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Collections.Concurrent;
@@ -27,6 +29,8 @@ public sealed partial class SmbInternetSource
     private readonly ConcurrentDictionary<string, RegisteredConnection> registered = new(StringComparer.Ordinal);
 
     public LiveSourceType Type => LiveSourceType.InternetSource;
+    public System.Type ConfigurationModelType => typeof(SmbSourceConfiguration);
+
     public IReadOnlyCollection<string> SupportedFolderTypes => Connectors.Select(connector => connector.Scheme).ToArray();
     public string[] SecretPropertiesNames => [ConnectionProperty];
 
@@ -87,7 +91,8 @@ public sealed partial class SmbInternetSource
 
     public async Task RegisterAsync(CatalogRecord folder, ICatalogMediaToken token, CancellationToken cancellationToken)
     {
-        if (catalog is null || folder.Properties.GetValueOrDefault(ConnectionProperty) is not string saved ||
+        var configuration = (SmbSourceConfiguration)LiveSourceConfiguration.Parse(folder, ConfigurationModelType);
+        if (catalog is null || configuration.Connection is not string saved ||
             JsonSerializer.Deserialize<ConnectionSettings>(saved) is not { Location: { } location, Credentials: not null } connection ||
             Connectors.FirstOrDefault(connector => connector.Scheme == folder.SourceType &&
                 connector.Scheme == location.Scheme) is not { } transport)
@@ -95,9 +100,8 @@ public sealed partial class SmbInternetSource
             return;
         }
 
-        var listed = Equals(folder.Properties.GetValueOrDefault(InitialListingComplete), true);
-        if (listed && !string.Equals(folder.Properties.GetValueOrDefault(SyncEnabled) as string,
-                bool.TrueString, StringComparison.OrdinalIgnoreCase))
+        var listed = configuration.InitialListingComplete;
+        if (listed && !LiveSourceRefreshSettings.IsEnabled(folder.SourceConfiguration))
         {
             registered[folder.Id] = new(token, transport, connection);
             return;
@@ -124,7 +128,10 @@ public sealed partial class SmbInternetSource
         {
             await repository.UpsertAsync(token, folder with
             {
-                Properties = new Dictionary<string, object?> { [InitialListingComplete] = true }
+                Properties = new Dictionary<string, object?>
+                {
+                    [KnownPropertyKeys.LiveSourceConfiguration] = new Dictionary<string, object?> { [InitialListingComplete] = true }
+                }
             }, cancellationToken).ConfigureAwait(false);
         }
 
