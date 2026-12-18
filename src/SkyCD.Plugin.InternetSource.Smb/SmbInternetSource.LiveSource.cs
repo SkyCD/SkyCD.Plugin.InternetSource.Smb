@@ -90,8 +90,8 @@ public sealed partial class SmbInternetSource
 
     public async Task RegisterAsync(CatalogRecord folder, ICatalogMediaToken token, CancellationToken cancellationToken)
     {
-        if (catalog is null ||
-            folder.Properties.GetValueOrDefault(KnownPropertyKeys.LiveSourceConfiguration) is not SmbSourceConfiguration configuration ||
+        var configuration = folder.Properties.GetValue<SmbSourceConfiguration>(KnownPropertyKeys.LiveSourceConfiguration);
+        if (catalog is null || configuration is null ||
             configuration.Connection is not string saved ||
             JsonSerializer.Deserialize<ConnectionSettings>(saved) is not { Location: { } location, Credentials: not null } connection ||
             Connectors.FirstOrDefault(connector => connector.Scheme == folder.SourceType &&
