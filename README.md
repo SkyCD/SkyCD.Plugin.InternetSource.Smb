@@ -77,6 +77,13 @@ If something goes wrong, SkyCD reports it before the folder is created:
   Re-enter the user name and password.
 - The path does not exist: "The remote directory was not found." Check the share name and path.
 
+## License
+
+[BSD-2-Clause](LICENSE). Bundled dependencies retain their own licenses:
+
+- [SMBLibrary](third-party-licenses/SMBLibrary) (LGPL-3.0-or-later)
+- [Vanara.PInvoke.Mpr](third-party-licenses/Vanara.PInvoke.Mpr) (MIT)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.InternetSource.Smb/issues).
@@ -106,6 +113,6 @@ If something goes wrong, SkyCD reports it before the folder is created:
 On Linux and macOS it bundles
 [SMBLibrary](https://github.com/TalAloni/SMBLibrary), which is licensed LGPL-3.0-or-later; its
 license and corresponding source are in
-[THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later](THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later).
+[third-party-licenses/SMBLibrary](third-party-licenses/SMBLibrary).
 On Windows it uses the Vanara.PInvoke.Mpr package (MIT); its license text ships in the plugin
-package and under `THIRD-PARTY-LICENSES/Vanara-MIT`.
+package and under `third-party-licenses/Vanara.PInvoke.Mpr`.
