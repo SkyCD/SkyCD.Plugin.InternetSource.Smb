@@ -1,3 +1,5 @@
+using SkyCD.SDK.Properties;
+using SkyCD.Plugin.InternetSource.Smb.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Collections.Concurrent;
@@ -18,17 +20,22 @@ namespace SkyCD.Plugin.InternetSource.Smb;
 
 public sealed partial class SmbInternetSource
 {
-    private const string ConnectionProperty = "skycd.remote_connection";
-    private const string InitialListingComplete = "skycd.remote_initial_listing_complete";
-    private const string SyncEnabled = "skycd.remote_sync_enabled";
+    private static readonly string InitialListingComplete = JsonNamingPolicy.CamelCase.ConvertName(nameof(SmbSourceConfiguration.InitialListingComplete));
     private const string RemoteRecordId = "skycd.remote_record_id";
     private const string SourceFolderId = "skycd.remote_source_folder_id";
     private readonly ICatalogService? catalog;
     private readonly ConcurrentDictionary<string, RegisteredConnection> registered = new(StringComparer.Ordinal);
 
     public LiveSourceType Type => LiveSourceType.InternetSource;
+    public System.Type ConfigurationModelType => typeof(SmbSourceConfiguration);
+
     public IReadOnlyCollection<string> SupportedFolderTypes => Connectors.Select(connector => connector.Scheme).ToArray();
-    public string[] SecretPropertiesNames => [ConnectionProperty];
+    public string[] SecretPropertiesNames =>
+    [
+        $"{KnownPropertyKeys.LiveSourceConfiguration}.username",
+        $"{KnownPropertyKeys.LiveSourceConfiguration}.password",
+        $"{KnownPropertyKeys.LiveSourceConfiguration}.domain",
+    ];
 
     public Task<PluginConfigurationPage?> GetFormFieldsForCreateAsync(string folderType, string? catalogPath,
         string? catalogParentId, CancellationToken cancellationToken = default)
@@ -71,11 +78,7 @@ public sealed partial class SmbInternetSource
                 return new PluginConfigurationResult
                 {
                     Success = true,
-                    Settings = new Dictionary<string, string?>
-                    {
-                        [ConnectionProperty] = JsonSerializer.Serialize(new ConnectionSettings(location, credentials)),
-                        [SyncEnabled] = (fields.Sync.IsChecked == true).ToString()
-                    }
+                    Settings = CreateSettings(location, credentials, fields.Sync.IsChecked == true)
                 };
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -85,19 +88,39 @@ public sealed partial class SmbInternetSource
         }));
     }
 
+    internal static IReadOnlyDictionary<string, string?> CreateSettings(RemoteLocation location, RemoteCredentials credentials,
+        bool syncEnabled) => new Dictionary<string, string?>
+        {
+            ["connectionType"] = location.Scheme,
+            ["host"] = location.Host,
+            ["port"] = location.Port.ToString(CultureInfo.InvariantCulture),
+            ["path"] = location.Path,
+            ["username"] = credentials.Anonymous ? null : credentials.Username,
+            ["password"] = credentials.Anonymous ? null : credentials.Password,
+            ["anonymous"] = credentials.Anonymous.ToString(),
+            ["domain"] = credentials.Anonymous ? null : credentials.Domain,
+            ["isEnabled"] = syncEnabled.ToString(),
+        };
+
     public async Task RegisterAsync(CatalogRecord folder, ICatalogMediaToken token, CancellationToken cancellationToken)
     {
-        if (catalog is null || folder.Properties.GetValueOrDefault(ConnectionProperty) is not string saved ||
-            JsonSerializer.Deserialize<ConnectionSettings>(saved) is not { Location: { } location, Credentials: not null } connection ||
+        var configuration = folder.Properties.GetValue<SmbSourceConfiguration>(KnownPropertyKeys.LiveSourceConfiguration);
+        if (catalog is null || configuration is null ||
+            configuration.Host is not { } host || Uri.CheckHostName(host) == UriHostNameType.Unknown ||
+            configuration.Port is < 1 or > 65535 || configuration.Path is not { } path ||
             Connectors.FirstOrDefault(connector => connector.Scheme == folder.SourceType &&
-                connector.Scheme == location.Scheme) is not { } transport)
+                connector.Scheme == configuration.ConnectionType) is not { } transport)
         {
             return;
         }
 
-        var listed = Equals(folder.Properties.GetValueOrDefault(InitialListingComplete), true);
-        if (listed && !string.Equals(folder.Properties.GetValueOrDefault(SyncEnabled) as string,
-                bool.TrueString, StringComparison.OrdinalIgnoreCase))
+        var location = new RemoteLocation(transport.Scheme, host, configuration.Port, transport.NormalizePath(path),
+            new UriBuilder(transport.Scheme, host, configuration.Port).Uri.AbsoluteUri, transport.DefaultTlsMode);
+        var credentials = new RemoteCredentials(configuration.Username, configuration.Password, configuration.Anonymous, domain: configuration.Domain);
+        var connection = new ConnectionSettings(location, credentials);
+
+        var listed = configuration.InitialListingComplete;
+        if (listed && !configuration.IsEnabled)
         {
             registered[folder.Id] = new(token, transport, connection);
             return;
@@ -124,7 +147,10 @@ public sealed partial class SmbInternetSource
         {
             await repository.UpsertAsync(token, folder with
             {
-                Properties = new Dictionary<string, object?> { [InitialListingComplete] = true }
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection
+                {
+                    [KnownPropertyKeys.LiveSourceConfiguration] = new Dictionary<string, object?> { [InitialListingComplete] = true }
+                }
             }, cancellationToken).ConfigureAwait(false);
         }
 
@@ -179,7 +205,7 @@ public sealed partial class SmbInternetSource
                 {
                     Path = path,
                     Size = Math.Max(0, entry.Size),
-                    Properties = properties
+                    Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
                 };
             }
         }

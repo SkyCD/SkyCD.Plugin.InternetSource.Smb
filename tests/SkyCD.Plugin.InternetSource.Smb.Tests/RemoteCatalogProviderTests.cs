@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using SkyCD.SDK.Capabilities.Configuration;
@@ -12,6 +13,23 @@ namespace SkyCD.Plugin.InternetSource.Smb.Tests;
 
 public sealed class RemoteCatalogProviderTests
 {
+    [Fact]
+    public void SetupSavesConnectionFieldsAndDeclaresCredentialsSecret()
+    {
+        var source = new SmbInternetSource(new RecordingIconResolver());
+        var location = new RemoteLocation("smb", "example.com", 445, "/share", "smb://example.com/share");
+        var settings = SmbInternetSource.CreateSettings(location, new RemoteCredentials("alice", "secret", false, domain: "WORK"), syncEnabled: true);
+        Assert.Equal("smb", settings["connectionType"]);
+        Assert.Equal("example.com", settings["host"]);
+        Assert.Equal("445", settings["port"]);
+        Assert.Equal("/share", settings["path"]);
+        Assert.Equal("alice", settings["username"]);
+        Assert.Equal("secret", settings["password"]);
+        Assert.Equal("WORK", settings["domain"]);
+        Assert.Contains("skycd.live_source_configuration.username", source.SecretPropertiesNames);
+        Assert.Contains("skycd.live_source_configuration.password", source.SecretPropertiesNames);
+    }
+
     [Fact]
     public async Task LiveSourceCreatesSetupWithAutomaticSyncDisabled()
     {
