@@ -26,9 +26,9 @@
     </ItemGroup>
     <ItemGroup>
         <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath=""/>
-        <None Include="../../THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/*.txt;../../THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/README.md" Pack="true" PackagePath="lib/$(TargetFramework)/THIRD-PARTY-LICENSES/SMBLibrary-LGPL-3.0-or-later/"/>
+        <None Include="../../third-party-licenses/SMBLibrary/*.txt;../../third-party-licenses/SMBLibrary/README.md" Pack="true" PackagePath="lib/$(TargetFramework)/third-party-licenses/SMBLibrary/"/>
         <None Include="$(PkgSMBLibrary)/lib/netstandard2.0/SMBLibrary.dll" Pack="true" PackagePath="lib/$(TargetFramework)/"/>
-        <None Include="../../THIRD-PARTY-LICENSES/Vanara-MIT/LICENSE.txt" Pack="true" PackagePath="lib/$(TargetFramework)/THIRD-PARTY-LICENSES/Vanara-MIT/"/>
+        <None Include="../../third-party-licenses/Vanara.PInvoke.Mpr/LICENSE.txt" Pack="true" PackagePath="lib/$(TargetFramework)/third-party-licenses/Vanara.PInvoke.Mpr/"/>
         <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico"/>
     </ItemGroup>
     <Target Name="CollectMarketplaceFiles">
