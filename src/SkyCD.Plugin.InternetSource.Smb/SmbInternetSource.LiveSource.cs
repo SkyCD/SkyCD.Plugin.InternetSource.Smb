@@ -128,7 +128,7 @@ public sealed partial class SmbInternetSource
         {
             await repository.UpsertAsync(token, folder with
             {
-                Properties = new Dictionary<string, object?>
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection
                 {
                     [KnownPropertyKeys.LiveSourceConfiguration] = new Dictionary<string, object?> { [InitialListingComplete] = true }
                 }
@@ -186,7 +186,7 @@ public sealed partial class SmbInternetSource
                 {
                     Path = path,
                     Size = Math.Max(0, entry.Size),
-                    Properties = properties
+                    Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
                 };
             }
         }
