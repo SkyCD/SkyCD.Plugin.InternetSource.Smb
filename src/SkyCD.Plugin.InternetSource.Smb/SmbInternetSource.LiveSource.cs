@@ -91,7 +91,7 @@ public sealed partial class SmbInternetSource
 
     public async Task RegisterAsync(CatalogRecord folder, ICatalogMediaToken token, CancellationToken cancellationToken)
     {
-        var configuration = (SmbSourceConfiguration)LiveSourceConfiguration.Parse(folder, ConfigurationModelType);
+        var configuration = (SmbSourceConfiguration)LiveSourceConfiguration.Parse(folder.Properties, ConfigurationModelType);
         if (catalog is null || configuration.Connection is not string saved ||
             JsonSerializer.Deserialize<ConnectionSettings>(saved) is not { Location: { } location, Credentials: not null } connection ||
             Connectors.FirstOrDefault(connector => connector.Scheme == folder.SourceType &&
@@ -101,7 +101,7 @@ public sealed partial class SmbInternetSource
         }
 
         var listed = configuration.InitialListingComplete;
-        if (listed && !LiveSourceRefreshSettings.IsEnabled(folder.SourceConfiguration))
+        if (listed && !LiveSourceRefreshSettings.IsEnabled(LiveSourceConfiguration.Read(folder.Properties)))
         {
             registered[folder.Id] = new(token, transport, connection);
             return;
