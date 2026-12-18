@@ -20,8 +20,8 @@ namespace SkyCD.Plugin.InternetSource.Smb;
 
 public sealed partial class SmbInternetSource
 {
-    private const string ConnectionProperty = "skycd.remote_connection";
-    private const string InitialListingComplete = "skycd.remote_initial_listing_complete";
+    private static readonly string ConnectionProperty = JsonNamingPolicy.CamelCase.ConvertName(nameof(SmbSourceConfiguration.Connection));
+    private static readonly string InitialListingComplete = JsonNamingPolicy.CamelCase.ConvertName(nameof(SmbSourceConfiguration.InitialListingComplete));
     private const string RemoteRecordId = "skycd.remote_record_id";
     private const string SourceFolderId = "skycd.remote_source_folder_id";
     private readonly ICatalogService? catalog;
@@ -31,7 +31,7 @@ public sealed partial class SmbInternetSource
     public System.Type ConfigurationModelType => typeof(SmbSourceConfiguration);
 
     public IReadOnlyCollection<string> SupportedFolderTypes => Connectors.Select(connector => connector.Scheme).ToArray();
-    public string[] SecretPropertiesNames => [ConnectionProperty];
+    public string[] SecretPropertiesNames => [$"{KnownPropertyKeys.LiveSourceConfiguration}.{ConnectionProperty}"];
 
     public Task<PluginConfigurationPage?> GetFormFieldsForCreateAsync(string folderType, string? catalogPath,
         string? catalogParentId, CancellationToken cancellationToken = default)
