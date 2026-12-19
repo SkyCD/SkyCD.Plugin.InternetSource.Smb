@@ -1,4 +1,6 @@
 using SkyCD.SDK.Properties;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Models;
 using SkyCD.Plugin.InternetSource.Smb.Configuration;
 using System;
 using System.Collections.Generic;
@@ -23,7 +25,7 @@ public sealed partial class SmbInternetSource
     private static readonly string InitialListingComplete = JsonNamingPolicy.CamelCase.ConvertName(nameof(SmbSourceConfiguration.InitialListingComplete));
     private const string RemoteRecordId = "skycd.remote_record_id";
     private const string SourceFolderId = "skycd.remote_source_folder_id";
-    private readonly ICatalogService? catalog;
+    private readonly ICatalogCollection? catalog;
     private readonly ConcurrentDictionary<string, RegisteredConnection> registered = new(StringComparer.Ordinal);
 
     public LiveSourceType Type => LiveSourceType.InternetSource;
@@ -102,7 +104,7 @@ public sealed partial class SmbInternetSource
             ["isEnabled"] = syncEnabled.ToString(),
         };
 
-    public async Task RegisterAsync(CatalogRecord folder, ICatalogMediaToken token, CancellationToken cancellationToken)
+    public async Task RegisterAsync(CatalogItem folder, ICatalogMediaToken token, CancellationToken cancellationToken)
     {
         var configuration = folder.Properties.GetValue<SmbSourceConfiguration>(KnownPropertyKeys.LiveSourceConfiguration);
         if (catalog is null || configuration is null ||
@@ -128,24 +130,24 @@ public sealed partial class SmbInternetSource
 
         var records = await Task.Run(() => ReadRecords(transport, connection, folder.Id, cancellationToken), cancellationToken)
             .ConfigureAwait(false);
-        using var repository = catalog.GetCatalogRepository();
+        using var repository = catalog.Active;
         foreach (var record in records.Values)
         {
-            await repository.UpsertAsync(token, record, cancellationToken).ConfigureAwait(false);
+            await repository.Items.UpsertAsync(token, record, cancellationToken).ConfigureAwait(false);
         }
 
-        await foreach (var record in repository.ReadDocumentsAsync(cancellationToken).ConfigureAwait(false))
+        await foreach (var record in repository.Items.GetAll(cancellationToken).ConfigureAwait(false))
         {
             if (Equals(record.Properties.GetValueOrDefault(SourceFolderId), folder.Id) &&
                 record.Properties.GetValueOrDefault(RemoteRecordId) is string id && !records.ContainsKey(id))
             {
-                await repository.DeleteAsync(token, id, cancellationToken).ConfigureAwait(false);
+                await repository.Items.DeleteAsync(token, id, cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (!listed)
         {
-            await repository.UpsertAsync(token, folder with
+            await repository.Items.UpsertAsync(token, folder with
             {
                 Properties = new SkyCD.SDK.Properties.PropertiesCollection
                 {
@@ -160,10 +162,10 @@ public sealed partial class SmbInternetSource
 
     private sealed record ConnectionSettings(RemoteLocation Location, RemoteCredentials Credentials);
 
-    private static Dictionary<string, CatalogRecord> ReadRecords(SmbCatalogConnector transport,
+    private static Dictionary<string, CatalogItem> ReadRecords(SmbCatalogConnector transport,
         ConnectionSettings connection, string folderId, CancellationToken cancellationToken)
     {
-        var records = new Dictionary<string, CatalogRecord>(transport.PathComparer);
+        var records = new Dictionary<string, CatalogItem>(transport.PathComparer);
         var pending = new Stack<(string Directory, string Prefix)>();
         var visited = new HashSet<string>(transport.PathComparer) { connection.Location.Path };
         pending.Push((connection.Location.Path, string.Empty));
@@ -201,7 +203,7 @@ public sealed partial class SmbInternetSource
                     properties["FileDateTime"] = modified.ToString("O", CultureInfo.InvariantCulture);
                 }
 
-                records[transferPath] = new CatalogRecord(transferPath, entry.Name, CatalogRecordKind.File)
+                records[transferPath] = new CatalogItem(transferPath, entry.Name, CatalogItemKind.File)
                 {
                     Path = path,
                     Size = Math.Max(0, entry.Size),

@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Collections;
 using System.Collections.Generic;
 using SkyCD.Plugin.InternetSource.Smb.Sources;
 using SkyCD.SDK.Services;
@@ -8,7 +9,7 @@ namespace SkyCD.Plugin.InternetSource.Smb;
 
 public sealed partial class SmbInternetSource : SkyCD.SDK.Capabilities.Sources.ILiveSource, SkyCD.SDK.Capabilities.IHasSecretProperties, IRemoteCatalogFileSession
 {
-    public SmbInternetSource(IPluginIconResolver iconResolver, ICatalogService? catalog = null)
+    public SmbInternetSource(IPluginIconResolver iconResolver, ICatalogCollection? catalog = null)
     {
         ArgumentNullException.ThrowIfNull(iconResolver);
         this.catalog = catalog;
