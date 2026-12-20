@@ -104,7 +104,7 @@ public sealed partial class SmbInternetSource
             ["isEnabled"] = syncEnabled.ToString(),
         };
 
-    public async Task RegisterAsync(CatalogItem folder, ICatalogMediaToken token, CancellationToken cancellationToken)
+    public async Task RegisterAsync(CatalogItem folder, ILiveSourceWriter token, CancellationToken cancellationToken)
     {
         var configuration = folder.Properties.GetValue<SmbSourceConfiguration>(KnownPropertyKeys.LiveSourceConfiguration);
         if (catalog is null || configuration is null ||
@@ -133,7 +133,7 @@ public sealed partial class SmbInternetSource
         using var repository = catalog.Active;
         foreach (var record in records.Values)
         {
-            await repository.Items.UpsertAsync(token, record, cancellationToken).ConfigureAwait(false);
+            await token.UpsertAsync(record, cancellationToken).ConfigureAwait(false);
         }
 
         await foreach (var record in repository.Items.GetAll(cancellationToken).ConfigureAwait(false))
@@ -141,13 +141,13 @@ public sealed partial class SmbInternetSource
             if (Equals(record.Properties.GetValueOrDefault(SourceFolderId), folder.Id) &&
                 record.Properties.GetValueOrDefault(RemoteRecordId) is string id && !records.ContainsKey(id))
             {
-                await repository.Items.DeleteAsync(token, id, cancellationToken).ConfigureAwait(false);
+                await token.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (!listed)
         {
-            await repository.Items.UpsertAsync(token, folder with
+            await token.UpsertAsync(folder with
             {
                 Properties = new SkyCD.SDK.Properties.PropertiesCollection
                 {
@@ -215,7 +215,7 @@ public sealed partial class SmbInternetSource
         return records;
     }
 
-    public Task UnregisterAsync(ICatalogMediaToken token, CancellationToken cancellationToken)
+    public Task UnregisterAsync(ILiveSourceWriter token, CancellationToken cancellationToken)
     {
         foreach (var registration in registered)
         {
@@ -228,6 +228,6 @@ public sealed partial class SmbInternetSource
         return Task.CompletedTask;
     }
 
-    private sealed record RegisteredConnection(ICatalogMediaToken Token, SmbCatalogConnector Transport, ConnectionSettings Settings);
+    private sealed record RegisteredConnection(ILiveSourceWriter Token, SmbCatalogConnector Transport, ConnectionSettings Settings);
 
 }
