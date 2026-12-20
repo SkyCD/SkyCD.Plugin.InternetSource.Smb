@@ -36,8 +36,8 @@ public sealed class RemoteCatalogProviderTests
         var source = new SmbInternetSource(new RecordingIconResolver());
         Assert.Equal(LiveSourceType.InternetSource, Assert.IsAssignableFrom<ILiveSource>(source).Type);
         Assert.Contains("smb", source.SupportedFolderTypes);
-        using var page = Assert.IsType<PluginConfigurationPage>(await source.GetFormFieldsForCreateAsync(
-            "smb", "/catalog.skycd", null));
+        using var page = Assert.IsAssignableFrom<ILiveSourceConfigurationArea>(await source.CreateConfigurationAreaAsync(
+            "smb", "/catalog.skycd", null, null));
         var setup = Assert.IsAssignableFrom<StackPanel>(page.Content);
         var sync = Assert.Single(setup.Children.OfType<CheckBox>(), option => Equals(option.Content, "Sync automatically"));
         Assert.False(sync.IsChecked);
