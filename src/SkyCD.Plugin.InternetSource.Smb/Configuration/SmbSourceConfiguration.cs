@@ -2,7 +2,7 @@ using SkyCD.SDK.Capabilities.Sources;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Configuration;
 
-internal sealed class SmbSourceConfiguration : ILiveSourceConfigurationModel
+internal sealed record SmbSourceConfiguration : ILiveSourceConfigurationModel
 {
     public bool IsEnabled { get; init; } = true;
 

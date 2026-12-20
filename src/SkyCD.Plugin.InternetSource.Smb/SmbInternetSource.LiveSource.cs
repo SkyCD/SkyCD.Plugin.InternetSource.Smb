@@ -39,25 +39,67 @@ public sealed partial class SmbInternetSource
         $"{KnownPropertyKeys.LiveSourceConfiguration}.domain",
     ];
 
-    public Task<PluginConfigurationPage?> GetFormFieldsForCreateAsync(string folderType, string? catalogPath,
-        string? catalogParentId, CancellationToken cancellationToken = default)
+    public Task<ILiveSourceConfigurationArea> CreateConfigurationAreaAsync(string folderType, string? catalogPath,
+        string? catalogParentId, ILiveSourceConfigurationModel? initialConfiguration,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (Connectors.FirstOrDefault(connector => connector.Scheme == folderType) is not { } connector)
+        var connector = Connectors.FirstOrDefault(connector => connector.Scheme == folderType)
+            ?? throw new ArgumentOutOfRangeException(nameof(folderType), folderType, "Unsupported source type.");
+        return Task.FromResult<ILiveSourceConfigurationArea>(new ConfigurationArea(connector, initialConfiguration as SmbSourceConfiguration));
+    }
+
+    private sealed class ConfigurationArea : ILiveSourceConfigurationArea
+    {
+        private readonly SmbCatalogConnector connector;
+        private readonly RemoteSourceSetupView fields = new();
+        private readonly bool initialListingComplete;
+        private readonly SmbSourceConfiguration original;
+        private SmbSourceConfiguration validated;
+
+        internal ConfigurationArea(SmbCatalogConnector connector, SmbSourceConfiguration? initial)
         {
-            return Task.FromResult<PluginConfigurationPage?>(null);
+            this.connector = connector;
+            fields.Host.Text = initial?.Host;
+            fields.Port.Value = initial?.Port is > 0 ? initial.Port : connector.DefaultPort;
+            fields.Path.Text = initial?.Path ?? "/";
+            fields.Username.Text = initial?.Username;
+            fields.Password.Text = initial?.Password;
+            fields.Domain.Text = initial?.Domain;
+            fields.Anonymous.IsChecked = initial?.Anonymous ?? false;
+            fields.Sync.IsChecked = initial?.IsEnabled ?? false;
+            initialListingComplete = initial?.InitialListingComplete ?? false;
+            original = Snapshot();
+            validated = original;
         }
 
-        var fields = new RemoteSourceSetupView();
-        fields.Port.Value = connector.DefaultPort;
-        return Task.FromResult<PluginConfigurationPage?>(new(() => fields, async token =>
+        public object Content => fields;
+        public bool IsChanged => original != Snapshot();
+        public ILiveSourceConfigurationModel Configuration => validated;
+        public void Dispose() { }
+
+        private SmbSourceConfiguration Snapshot() => new()
         {
+            ConnectionType = connector.Scheme,
+            Host = fields.Host.Text?.Trim() ?? string.Empty,
+            Port = (int)(fields.Port.Value ?? 0),
+            Path = fields.Path.Text,
+            Username = fields.Anonymous.IsChecked == true ? null : fields.Username.Text,
+            Password = fields.Anonymous.IsChecked == true ? null : fields.Password.Text,
+            Domain = fields.Anonymous.IsChecked == true ? null : fields.Domain.Text,
+            Anonymous = fields.Anonymous.IsChecked == true,
+            IsEnabled = fields.Sync.IsChecked == true,
+            InitialListingComplete = initialListingComplete
+        };
+
+        public async Task<bool> ValidateAsync(CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Avalonia.Controls.DataValidationErrors.SetErrors(fields.Host, null);
+            Avalonia.Controls.DataValidationErrors.SetErrors(fields.Username, null);
             var server = fields.Host.Text?.Trim() ?? string.Empty;
-            if (Uri.CheckHostName(server) == UriHostNameType.Unknown ||
-                fields.Port.Value is not (>= 1 and <= 65535))
-            {
-                return new PluginConfigurationResult { Success = false, Error = "Enter a valid server host and port." };
-            }
+            if (Uri.CheckHostName(server) == UriHostNameType.Unknown || fields.Port.Value is not (>= 1 and <= 65535))
+                return Error(fields.Host, "Enter a valid server host and port.");
 
             var portNumber = (int)fields.Port.Value.Value;
             var location = new RemoteLocation(connector.Scheme, server, portNumber, connector.NormalizePath(fields.Path.Text),
@@ -65,29 +107,29 @@ public sealed partial class SmbInternetSource
             var useAnonymous = fields.Anonymous.IsChecked == true;
             var credentials = new RemoteCredentials(useAnonymous ? null : fields.Username.Text, useAnonymous ? null : fields.Password.Text,
                 useAnonymous, domain: useAnonymous ? null : fields.Domain.Text);
-            if (!connector.CanConfirmCredentials(credentials))
-            {
-                return new PluginConfigurationResult { Success = false, Error = "Enter the credentials required by the server." };
-            }
+            if (!connector.CanConfirmCredentials(credentials)) return Error(fields.Username, "Enter the credentials required by the server.");
 
             try
             {
                 await Task.Run(() =>
                 {
-                    using var session = connector.Connect(location, credentials, token);
+                    using var session = connector.Connect(location, credentials, cancellationToken);
                     session.ListDirectory(location.Path);
-                }, token);
-                return new PluginConfigurationResult
-                {
-                    Success = true,
-                    Settings = CreateSettings(location, credentials, fields.Sync.IsChecked == true)
-                };
+                }, cancellationToken);
+                validated = Snapshot() with { Path = location.Path };
+                return true;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                return new PluginConfigurationResult { Success = false, Error = SecretSanitizer.Sanitize(exception.Message) };
+                return Error(fields.Host, SecretSanitizer.Sanitize(exception.Message));
             }
-        }));
+        }
+
+        private static bool Error(Avalonia.Controls.Control field, string message)
+        {
+            Avalonia.Controls.DataValidationErrors.SetErrors(field, new[] { message });
+            return false;
+        }
     }
 
     internal static IReadOnlyDictionary<string, string?> CreateSettings(RemoteLocation location, RemoteCredentials credentials,
@@ -104,7 +146,7 @@ public sealed partial class SmbInternetSource
             ["isEnabled"] = syncEnabled.ToString(),
         };
 
-    public async Task RegisterAsync(CatalogItem folder, ILiveSourceWriter token, CancellationToken cancellationToken)
+    public async Task RegisterAsync(CatalogItem folder, CancellationToken cancellationToken)
     {
         var configuration = folder.Properties.GetValue<SmbSourceConfiguration>(KnownPropertyKeys.LiveSourceConfiguration);
         if (catalog is null || configuration is null ||
@@ -124,7 +166,7 @@ public sealed partial class SmbInternetSource
         var listed = configuration.InitialListingComplete;
         if (listed && !configuration.IsEnabled)
         {
-            registered[folder.Id] = new(token, transport, connection);
+            registered[folder.Id] = new( transport, connection);
             return;
         }
 
@@ -133,7 +175,7 @@ public sealed partial class SmbInternetSource
         using var repository = catalog.Active;
         foreach (var record in records.Values)
         {
-            await token.UpsertAsync(record, cancellationToken).ConfigureAwait(false);
+            await repository.Items.UpsertAsync(record.InSourceFolder("SkyCD.Plugin.InternetSource.Smb", folder.Id), cancellationToken).ConfigureAwait(false);
         }
 
         await foreach (var record in repository.Items.GetAll(cancellationToken).ConfigureAwait(false))
@@ -141,13 +183,13 @@ public sealed partial class SmbInternetSource
             if (Equals(record.Properties.GetValueOrDefault(SourceFolderId), folder.Id) &&
                 record.Properties.GetValueOrDefault(RemoteRecordId) is string id && !records.ContainsKey(id))
             {
-                await token.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
+                await repository.Items.DeleteAsync(record.Id, cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (!listed)
         {
-            await token.UpsertAsync(folder with
+            await repository.Items.UpsertAsync(folder with
             {
                 Properties = new SkyCD.SDK.Properties.PropertiesCollection
                 {
@@ -157,7 +199,7 @@ public sealed partial class SmbInternetSource
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        registered[folder.Id] = new(token, transport, connection);
+        registered[folder.Id] = new( transport, connection);
     }
 
     private sealed record ConnectionSettings(RemoteLocation Location, RemoteCredentials Credentials);
@@ -215,19 +257,12 @@ public sealed partial class SmbInternetSource
         return records;
     }
 
-    public Task UnregisterAsync(ILiveSourceWriter token, CancellationToken cancellationToken)
+    public Task UnregisterAsync(string folderId, CancellationToken cancellationToken)
     {
-        foreach (var registration in registered)
-        {
-            if (ReferenceEquals(registration.Value.Token, token))
-            {
-                registered.TryRemove(registration);
-            }
-        }
-
+        registered.TryRemove(folderId, out _);
         return Task.CompletedTask;
     }
 
-    private sealed record RegisteredConnection(ILiveSourceWriter Token, SmbCatalogConnector Transport, ConnectionSettings Settings);
+    private sealed record RegisteredConnection( SmbCatalogConnector Transport, ConnectionSettings Settings);
 
 }
