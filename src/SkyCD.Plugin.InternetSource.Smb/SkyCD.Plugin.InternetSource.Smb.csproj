@@ -18,7 +18,7 @@
     <ItemGroup>
         <PackageReference Include="SkyCD.UI.Components" Version="[0.1.0-alpha.16]" PrivateAssets="all" />
         <PackageReference Include="Avalonia" Version="12.1.6"/>
-        <PackageReference Include="Microsoft.Security.Utilities.Core" Version="[1.21.0]" />
+        <PackageReference Include="Microsoft.Security.Utilities.Core" Version="[1.21.0]" GeneratePathProperty="true" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all"/>
         <PackageReference Include="SMBLibrary" Version="[1.5.8.1]" GeneratePathProperty="true"/>
         <PackageReference Include="Vanara.PInvoke.Mpr" Version="5.0.8"/>
@@ -27,6 +27,8 @@
     </ItemGroup>
     <ItemGroup>
         <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath=""/>
+        <None Include="$(PkgMicrosoft_Security_Utilities_Core)/lib/net9.0/Microsoft.Security.Utilities.Core.dll" Pack="true" PackagePath="lib/$(TargetFramework)/" />
+        <None Include="../../third-party-licenses/Microsoft.Security.Utilities.Core/LICENSE.txt" Pack="true" PackagePath="lib/$(TargetFramework)/third-party-licenses/Microsoft.Security.Utilities.Core/" />
         <None Include="../../third-party-licenses/SMBLibrary/*.txt;../../third-party-licenses/SMBLibrary/README.md" Pack="true" PackagePath="lib/$(TargetFramework)/third-party-licenses/SMBLibrary/"/>
         <None Include="$(PkgSMBLibrary)/lib/netstandard2.0/SMBLibrary.dll" Pack="true" PackagePath="lib/$(TargetFramework)/"/>
         <None Include="../../third-party-licenses/Vanara.PInvoke.Mpr/LICENSE.txt" Pack="true" PackagePath="lib/$(TargetFramework)/third-party-licenses/Vanara.PInvoke.Mpr/"/>
