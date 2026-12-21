@@ -6,9 +6,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Vanara.PInvoke;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog.Exceptions;
-using SkyCD.SDK.Services;
+using SkyCD.Plugin.InternetSource.Smb.Sources;
+using SkyCD.Plugin.InternetSource.Smb.Exceptions;
+using SkyCD.SDK.UI;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Sources;
 

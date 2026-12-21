@@ -1,12 +1,12 @@
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.Plugin.InternetSource.Smb.Sources;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Sources;
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.Sources.Live;
+using SkyCD.SDK.Sources.Live.Configuration;
 using System.Linq;
 using Avalonia.Media;
-using SkyCD.Plugin.InternetSource.Smb.Sources;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.UI;
 using Xunit;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Tests;
@@ -34,13 +34,25 @@ public sealed class RemoteCatalogProviderTests
     public async Task LiveSourceCreatesSetupWithAutomaticSyncDisabled()
     {
         var source = new SmbInternetSource(new RecordingIconResolver());
-        Assert.Equal(LiveSourceType.InternetSource, Assert.IsAssignableFrom<ILiveSource>(source).Type);
+        Assert.IsAssignableFrom<IInternetSourceCapability>(source);
         Assert.Contains("smb", source.SupportedFolderTypes);
         using var page = Assert.IsAssignableFrom<ILiveSourceConfigurationArea>(await source.CreateConfigurationAreaAsync(
             "smb", "/catalog.skycd", null, null));
         var setup = Assert.IsAssignableFrom<StackPanel>(page.Content);
         var sync = Assert.Single(setup.Children.OfType<CheckBox>(), option => Equals(option.Content, "Sync automatically"));
         Assert.False(sync.IsChecked);
+    }
+
+    [Fact]
+    public async Task ExistenceCheckRejectsAnUnregisteredItemAndHonorsCancellation()
+    {
+        var source = new SmbInternetSource(new RecordingIconResolver());
+        var file = new SkyCD.SDK.Database.Catalog.Items.CatalogItem("stale", "report.txt", SkyCD.SDK.Database.Catalog.Items.CatalogItemKind.File)
+        {
+            Properties = new() { [SkyCD.SDK.Database.Catalog.Properties.KnownPropertyKeys.LiveSourceRecordId] = "/missing/share/report.txt" }
+        };
+        Assert.False(await source.ExistsAsync(file));
+        await Assert.ThrowsAnyAsync<System.OperationCanceledException>(() => source.ExistsAsync(file, new System.Threading.CancellationToken(true)));
     }
 
     [Fact]

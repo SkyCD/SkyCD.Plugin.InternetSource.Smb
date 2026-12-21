@@ -1,0 +1,12 @@
+exceptions:
+  sky_cd:
+    plugin:
+      internet_source:
+        smb:
+          exceptions:
+            remote_authentication_exception: "{0} autentifikacija nepavyko. Patikrinkite naudotojo vardą ir slaptažodį."
+            remote_connection_exception: "Nepavyko prisijungti prie {0} serverio {1}."
+            remote_directory_not_found_exception: "Nuotolinis aplankas nerastas: {0}"
+            remote_listing_not_supported_exception: "{0} serveris negrąžino aplanko „{1}“ sąrašo."
+            remote_platform_not_supported_exception: "{0} šaltiniai palaikomi tik Windows sistemoje."
+            remote_port_not_supported_exception: "{0} skaitytuvas negali naudoti {1} prievado. Palaikomas numatytasis {2} prievadas."
