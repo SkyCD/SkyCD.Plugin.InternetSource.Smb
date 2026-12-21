@@ -1,6 +1,6 @@
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using SkyCD.Plugin.InternetSource.Smb.Configuration;
 using System;
 using System.Collections.Generic;
@@ -14,11 +14,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.InternetSource.Smb.Sources;
 using SkyCD.Plugin.InternetSource.Smb.Views;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Sources;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
-using SkyCD.SDK.Services;
+
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.Sources.Live.Configuration;
+
 
 namespace SkyCD.Plugin.InternetSource.Smb;
 
@@ -30,7 +29,6 @@ public sealed partial class SmbInternetSource
     private readonly ICatalogCollection? catalog;
     private readonly ConcurrentDictionary<string, RegisteredConnection> registered = new(StringComparer.Ordinal);
 
-    public LiveSourceType Type => LiveSourceType.InternetSource;
     public System.Type ConfigurationModelType => typeof(SmbSourceConfiguration);
 
     public IReadOnlyCollection<string> SupportedFolderTypes => Connectors.Select(connector => connector.Scheme).ToArray();
@@ -193,7 +191,7 @@ public sealed partial class SmbInternetSource
         {
             await repository.Items.UpsertAsync(folder with
             {
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection
                 {
                     [KnownPropertyKeys.LiveSourceConfiguration] = new Dictionary<string, object?> { [InitialListingComplete] = true }
                 }
@@ -256,7 +254,7 @@ public sealed partial class SmbInternetSource
                     ParentId = folderId,
                     Path = path,
                     Size = Math.Max(0, entry.Size),
-                    Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
+                    Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(properties)
                 };
             }
         }

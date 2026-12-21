@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.Plugin.InternetSource.Smb.Sources;
 
 namespace SkyCD.Plugin.InternetSource.Smb.Sources;
 
